@@ -1,0 +1,32 @@
+{
+  "pages": {
+    "en": {
+      "(+{0} weitere)": "(+{0} more)",
+      "Abschließen": "Complete",
+      "Achtung: {0} wartet auf dich.": "Attention: {0} is waiting for you.",
+      "Alles abgearbeitet — keine offenen Meldungen.": "All done — no open reports.",
+      "Am längsten offen: {0} vom {1}.": "Open the longest: {0} from {1}.",
+      "Beauftragen": "Assign",
+      "Diesen Statuswechsel bitte über die Meldung selbst vornehmen.": "Please make this status change from the report itself.",
+      "Gefahr für Leib und Leben: {0}": "Danger to life and limb: {0}",
+      "Keine offenen Meldungen — alles erledigt.": "No open reports — all done.",
+      "Link oder QR-Code zum Melden von Mängeln und zur Karte.": "Link or QR code for reporting defects and to the map.",
+      "Meldung": "Report",
+      "Meldung erfassen": "Create report",
+      "Meldung öffnen": "Open report",
+      "Neu eingegangen: {0}.": "Newly received: {0}.",
+      "Neu, ungeprüft": "New, unreviewed",
+      "Noch keine Meldungen — sobald jemand über die öffentliche Seite meldet, erscheint sie hier.": "No reports yet — as soon as someone submits one via the public page, it will appear here.",
+      "Offene Meldungen je Bauhof-Team": "Open reports by public works team",
+      "Ohne Bauhof-Team": "No public works team",
+      "Ohne Kategorie": "No category",
+      "Prüfen": "Review",
+      "Statuswechsel im Ablauf öffnen": "Open status change in workflow",
+      "Wartet am längsten": "Waiting the longest",
+      "heute gemeldet": "reported today",
+      "seit {0} Tagen": "for {0} days",
+      "Öffentliche Seite": "Public page"
+    }
+  },
+  "v": 1
+}

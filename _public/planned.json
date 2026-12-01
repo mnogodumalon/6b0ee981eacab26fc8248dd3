@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "pages": [
+    {
+      "slug": "maengel-melden",
+      "component": "designed/MaengelMelden",
+      "title": "Maengel melden",
+      "endpoints": [
+        {
+          "entity": "maengelmeldungen",
+          "op": "list",
+          "fields": [
+            "kategorie",
+            "standort",
+            "beschreibung",
+            "foto_1",
+            "foto_2",
+            "foto_3",
+            "meldedatum",
+            "status",
+            "vorgangsnummer"
+          ],
+          "scope": "r.v_status != 'erledigt' or r.v_erledigt_am >= today() - days(30)",
+          "scope_description": "Status ist nicht „Erledigt“ oder Erledigt am ab heute - 30 Tage"
+        },
+        {
+          "entity": "maengelmeldungen",
+          "op": "create",
+          "fields": [
+            "kategorie",
+            "standort",
+            "beschreibung",
+            "foto_1",
+            "foto_2",
+            "foto_3",
+            "vorname",
+            "nachname",
+            "email",
+            "einwilligung_email",
+            "kontakt_pruefung"
+          ],
+          "preset_fields": {
+            "status": "neu"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "status-abfragen",
+      "component": "designed/StatusAbfragen",
+      "title": "Status abfragen",
+      "endpoints": [
+        {
+          "entity": "maengelmeldungen",
+          "op": "list",
+          "fields": [
+            "vorgangsnummer",
+            "kategorie",
+            "meldedatum",
+            "status",
+            "erledigt_am"
+          ]
+        }
+      ]
+    }
+  ]
+}

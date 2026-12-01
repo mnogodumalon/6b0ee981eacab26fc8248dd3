@@ -1,0 +1,356 @@
+{
+  "version": 1,
+  "language": "de",
+  "understanding": {
+    "summary": "Bürgerinnen und Bürger melden ohne Anmeldung Schäden im öffentlichen Raum über eine öffentliche Seite: Ort per Karte (mit Standortvorschlag des Handys), Kategorie, kurze Beschreibung, ein bis drei Fotos, Name und E-Mail freiwillig (mit Einwilligung bei E-Mail). Bei „Gefahr für Leib und Leben“ steht oben deutlich der Hinweis, sofort die 112 anzurufen. Nach dem Absenden erhalten Melder eine Vorgangsnummer und können damit den Status abfragen. Eine öffentliche Karte zeigt alle Meldungen ohne Namen, E-Mails und interne Notizen; erledigte Meldungen älter als 30 Tage verschwinden. Die drei Mitarbeitenden im Rathaus setzen Status, ordnen ein Bauhof-Team zu und schreiben interne Notizen. Ein Spamschutz hält automatisierte Einträge fern und viele gleichzeitige Meldungen sind möglich.",
+    "outside_users": [
+      {
+        "who": "Bürgerinnen und Bürger",
+        "does": "melden Schäden mit Ort, Kategorie, Beschreibung und Fotos, sehen die öffentliche Karte und fragen mit der Vorgangsnummer den Status ab"
+      }
+    ],
+    "roles": [
+      "Sachbearbeitung im Rathaus",
+      "Bürgerinnen und Bürger (ohne Login)"
+    ],
+    "main_tasks": [
+      "Meldung prüfen und Status setzen",
+      "Meldung einem Bauhof-Team zuordnen",
+      "Interne Notiz schreiben",
+      "Gefahrenmeldungen im Blick behalten"
+    ],
+    "platform_roles": [
+      {
+        "persona": "Sachbearbeitung im Rathaus",
+        "role": "datenverarbeitung",
+        "apps": [
+          "maengelmeldungen",
+          "bauhof_teams"
+        ]
+      }
+    ],
+    "wish_kind": "plain",
+    "wish_signals": []
+  },
+  "flows": [
+    {
+      "slug": "meldung-bearbeiten",
+      "label": {
+        "de": "Meldung bearbeiten",
+        "en": "Process report"
+      },
+      "description": "Eine Sachbearbeiterin oder ein Sachbearbeiter nimmt eine offene Meldung auf, setzt den Status, ordnet ein Bauhof-Team zu und schreibt bei Bedarf eine interne Notiz.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "maengelmeldungen",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "status": "user",
+            "bauhof_team": "picked",
+            "interne_notiz": "user"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `meldung-bearbeiten` — Meldung bearbeiten\nEine Sachbearbeiterin oder ein Sachbearbeiter nimmt eine offene Meldung auf, setzt den Status, ordnet ein Bauhof-Team zu und schreibt bei Bedarf eine interne Notiz.\n\n## Your hook — import it, never rebuild what it owns\n`import { useMeldungBearbeitenFlow } from '@/lib/journey/flows/MeldungBearbeiten';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: bauhof_team), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `maengelmeldungen`: `{...flow.picks.maengelmeldungen.select} {...flow.pick('maengelmeldungen')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Offene Meldung aus der Liste der noch nicht erledigten Meldungen wählen\n2. Status setzen\n3. Bauhof-Team zuordnen\n4. Optional interne Notiz schreiben\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `maengelmeldungen`:\n    - `status`: the user enters it (bind it through the layer: form.field/…)\n    - `bauhof_team`: from the record the user picks in this flow\n    - `interne_notiz`: the user enters it (bind it through the layer: form.field/…)\n\n## Reads\n- `maengelmeldungen` columns vorgangsnummer, kategorie, beschreibung, meldedatum, status, bauhof_team\n- `bauhof_teams` columns teamname, zustaendigkeit\n\n## Success page\n- the review ends with ONE button per way to finish — spread `variants={flow.actions}` onto <SummaryStep>, never write your own confirm buttons: „Speichern“ sets ; „Speichern und beauftragen“ sets status=beauftragt\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Bearbeitung zurücknehmen“ sets status=neu\n- shows: `maengelmeldungen.status`, `maengelmeldungen.bauhof_team`\n- next flows to offer: `meldung-erledigen`\n\n## Never write these — another flow or a tool owns them\n- `maengelmeldungen.erledigt_am` (owner: intent `meldung-erledigen`)\n- `maengelmeldungen.vorgangsnummer` (owner: tool `meldung-eingang-verarbeiten`)\n- `maengelmeldungen.meldedatum` (owner: tool `meldung-eingang-verarbeiten`)\n"
+    },
+    {
+      "slug": "meldung-erledigen",
+      "label": {
+        "de": "Meldung abschließen",
+        "en": "Close report"
+      },
+      "description": "Eine Meldung wird als erledigt oder abgelehnt abgeschlossen. Bei erledigt wird das Erledigungsdatum gesetzt.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "maengelmeldungen",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "status": "user",
+            "erledigt_am": "derived:today",
+            "interne_notiz": "user"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `meldung-erledigen` — Meldung abschließen\nEine Meldung wird als erledigt oder abgelehnt abgeschlossen. Bei erledigt wird das Erledigungsdatum gesetzt.\n\n## Your hook — import it, never rebuild what it owns\n`import { useMeldungErledigenFlow } from '@/lib/journey/flows/MeldungErledigen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `maengelmeldungen`: `{...flow.picks.maengelmeldungen.select} {...flow.pick('maengelmeldungen')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Offene Meldung wählen\n2. Erledigt oder abgelehnt als Status wählen\n3. Erledigungsdatum bestätigen\n4. Optional interne Notiz ergänzen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `maengelmeldungen`:\n    - `status`: the user enters it (bind it through the layer: form.field/…)\n    - `erledigt_am`: derived: today() — set it in the plan step, never ask\n    - `interne_notiz`: the user enters it (bind it through the layer: form.field/…)\n\n## Reads\n- `maengelmeldungen` columns vorgangsnummer, kategorie, beschreibung, status, bauhof_team\n\n## Success page\n- the review ends with ONE button per way to finish — spread `variants={flow.actions}` onto <SummaryStep>, never write your own confirm buttons: „Als erledigt abschließen“ sets status=erledigt; „Als abgelehnt abschließen“ sets status=abgelehnt\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Abschluss zurücknehmen“ sets status=in_pruefung\n- shows: `maengelmeldungen.status`, `maengelmeldungen.erledigt_am`\n\n## Never write these — another flow or a tool owns them\n- `maengelmeldungen.bauhof_team` (owner: intent `meldung-bearbeiten`)\n- `maengelmeldungen.vorgangsnummer` (owner: tool `meldung-eingang-verarbeiten`)\n- `maengelmeldungen.meldedatum` (owner: tool `meldung-eingang-verarbeiten`)\n"
+    }
+  ],
+  "public_pages": [
+    {
+      "slug": "maengel-melden",
+      "purpose": "Bürgerinnen und Bürger melden ohne Anmeldung einen Mangel: Ort auf der Karte antippen (das Handy darf seinen Standort vorschlagen), Kategorie, kurze Beschreibung, optional ein bis drei Fotos. Name und E-Mail sind freiwillig, bei einer E-Mail muss die Einwilligung angekreuzt werden. Bei der Kategorie Gefahr für Leib und Leben steht ganz oben deutlich der Hinweis, sofort die 112 anzurufen, die Meldung kann trotzdem abgeschickt werden. Das Feld „Bitte dieses Feld leer lassen“ ist ein versteckter Spamschutz. Die Seite zeigt als Karte alle Meldungen mit Kategorie, Beschreibung, Fotos, Datum und Status, ohne Namen, E-Mail-Adressen und interne Notizen. Erledigte Meldungen, die älter als 30 Tage sind, erscheinen nicht mehr. Nach dem Absenden erscheint die Vorgangsnummer.",
+      "designed": true,
+      "publish": true,
+      "lists": [
+        {
+          "entity": "maengelmeldungen",
+          "columns": [
+            "kategorie",
+            "standort",
+            "beschreibung",
+            "foto_1",
+            "foto_2",
+            "foto_3",
+            "meldedatum",
+            "status",
+            "vorgangsnummer"
+          ],
+          "filter": {
+            "mode": "any",
+            "conditions": [
+              {
+                "field": "status",
+                "op": "ne",
+                "value": "erledigt"
+              },
+              {
+                "field": "erledigt_am",
+                "op": "gte",
+                "value": {
+                  "rel": "today",
+                  "days": -30
+                }
+              }
+            ]
+          },
+          "max_records": null
+        }
+      ],
+      "creates": [
+        {
+          "entity": "maengelmeldungen",
+          "fields": {
+            "kategorie": "user",
+            "standort": "user",
+            "beschreibung": "user",
+            "foto_1": "user",
+            "foto_2": "user",
+            "foto_3": "user",
+            "vorname": "user",
+            "nachname": "user",
+            "email": "user",
+            "einwilligung_email": "user",
+            "kontakt_pruefung": "user"
+          },
+          "fixed": {
+            "status": "neu"
+          },
+          "multiple": false,
+          "show_when": [
+            {
+              "field": "einwilligung_email",
+              "when": "email",
+              "values": [],
+              "op": "filled",
+              "unheld": ""
+            }
+          ],
+          "previews": []
+        }
+      ],
+      "visitor_fields": [],
+      "page_sets": [],
+      "record_key": {},
+      "editable": {},
+      "edit_own": false,
+      "link_param": null,
+      "door_per_record": null,
+      "vote": null,
+      "entry": {
+        "entity": "maengelmeldungen",
+        "fields": [
+          {
+            "key": "kategorie",
+            "required": true
+          },
+          {
+            "key": "standort",
+            "required": true
+          },
+          {
+            "key": "beschreibung",
+            "required": true
+          },
+          {
+            "key": "foto_1",
+            "required": false
+          },
+          {
+            "key": "foto_2",
+            "required": false
+          },
+          {
+            "key": "foto_3",
+            "required": false
+          },
+          {
+            "key": "vorname",
+            "required": false
+          },
+          {
+            "key": "nachname",
+            "required": false
+          },
+          {
+            "key": "email",
+            "required": false
+          },
+          {
+            "key": "einwilligung_email",
+            "required": false,
+            "when": {
+              "field": "email",
+              "values": [],
+              "op": "filled"
+            }
+          },
+          {
+            "key": "kontakt_pruefung",
+            "required": false
+          }
+        ],
+        "linkRef": null,
+        "shownRef": null,
+        "subject": null,
+        "keyField": null,
+        "deviceFields": [],
+        "entries": {
+          "columns": [
+            "kategorie",
+            "standort",
+            "beschreibung",
+            "foto_1",
+            "foto_2",
+            "foto_3",
+            "meldedatum",
+            "status",
+            "vorgangsnummer"
+          ],
+          "by": "none",
+          "ref": null
+        },
+        "reads": {},
+        "unheld": [],
+        "systemFields": [],
+        "multiRef": null,
+        "parent": null,
+        "children": null,
+        "booking": null,
+        "slot": null,
+        "previews": [],
+        "overview": null,
+        "capacity": null
+      },
+      "brief": "# Public page `maengel-melden`\nBürgerinnen und Bürger melden ohne Anmeldung einen Mangel: Ort auf der Karte antippen (das Handy darf seinen Standort vorschlagen), Kategorie, kurze Beschreibung, optional ein bis drei Fotos. Name und E-Mail sind freiwillig, bei einer E-Mail muss die Einwilligung angekreuzt werden. Bei der Kategorie Gefahr für Leib und Leben steht ganz oben deutlich der Hinweis, sofort die 112 anzurufen, die Meldung kann trotzdem abgeschickt werden. Das Feld „Bitte dieses Feld leer lassen“ ist ein versteckter Spamschutz. Die Seite zeigt als Karte alle Meldungen mit Kategorie, Beschreibung, Fotos, Datum und Status, ohne Namen, E-Mail-Adressen und interne Notizen. Erledigte Meldungen, die älter als 30 Tage sind, erscheinen nicht mehr. Nach dem Absenden erscheint die Vorgangsnummer.\n\n## Lists (declare exactly these in the surface)\n- `maengelmeldungen`: columns `kategorie`, `standort`, `beschreibung`, `foto_1`, `foto_2`, `foto_3`, `meldedatum`, `status`, `vorgangsnummer`, filter {\"mode\": \"any\", \"conditions\": [{\"field\": \"status\", \"op\": \"ne\", \"value\": \"erledigt\"}, {\"field\": \"erledigt_am\", \"op\": \"gte\", \"value\": {\"rel\": \"today\", \"days\": -30}}]}\n\n## Creates (declare exactly these in the surface)\n- `maengelmeldungen`: visitor fields `kategorie`, `standort`, `beschreibung`, `foto_1`, `foto_2`, `foto_3`, `vorname`, `nachname`, `email`, `einwilligung_email`, `kontakt_pruefung`; preset_fields {\"status\": \"neu\"}\n\n## One row per submission, one winner\n- `maengelmeldungen`: ONE row per SUBMISSION — one send creates one record per option, so the row is neither the record (EF-46: nine rows for three people) nor the typed name (EF-43: two people with the same name became one row). The group key is the page's own device field; without one, the same name within a few seconds of `createdAt` is one send. Use the layer: `submissionsOf(maengelmeldungen, { names: ['vorname', 'nachname'] })` from `@/lib/journey` — `s.label` carries a time suffix when another send has the same name, `s.records` are the answers, and every stored record counts once in the sums (the smoke serves two sends: two records one second apart with the same key, one more of the same name two days earlier — it expects two rows).\n- A „most popular“/„best“ mark is exactly ONE option: `topOne(items, [most yes, then most maybe], earliest date)` from `@/lib/journey`, compared by id — never `count === Math.max(...)` (EF-44: a tie marked two dates).\n- Every button a thumb presses (a vote cell, a chip) is at least 44 px high: `min-h-11` (K8).\n\n## Availability — mechanical, write nothing for it\nA picker (`useRecordSearch`) never offers a record another record already takes (a booked slot) — the layer leaves it out. To SHOW booked periods, call `useOccupancy(port, '<entity>')` and hand `blocked` to AvailabilityRangePicker; the integration gives the page exactly that read (dates or the reference, never who booked). Never declare a list of bookings with names or contacts to work availability out yourself.\n\nPublish: never from here — every page starts as a draft; the owner publishes it under Verwaltung → Öffentliche Seiten after the build (the plan wishes it published)\n"
+    },
+    {
+      "slug": "status-abfragen",
+      "purpose": "Wer eine Meldung abgegeben hat, gibt seine Vorgangsnummer ein und sieht den aktuellen Status seiner Meldung. Die Seite zeigt nur Vorgangsnummer, Kategorie, Meldedatum, Status und Erledigungsdatum, keine Namen, E-Mail-Adressen oder internen Notizen.",
+      "designed": true,
+      "publish": true,
+      "lists": [
+        {
+          "entity": "maengelmeldungen",
+          "columns": [
+            "vorgangsnummer",
+            "kategorie",
+            "meldedatum",
+            "status",
+            "erledigt_am"
+          ],
+          "filter": null,
+          "max_records": null
+        }
+      ],
+      "creates": [],
+      "visitor_fields": [],
+      "page_sets": [],
+      "record_key": {},
+      "editable": {},
+      "edit_own": false,
+      "link_param": null,
+      "door_per_record": null,
+      "vote": null,
+      "entry": null,
+      "brief": "# Public page `status-abfragen`\nWer eine Meldung abgegeben hat, gibt seine Vorgangsnummer ein und sieht den aktuellen Status seiner Meldung. Die Seite zeigt nur Vorgangsnummer, Kategorie, Meldedatum, Status und Erledigungsdatum, keine Namen, E-Mail-Adressen oder internen Notizen.\n\n## Lists (declare exactly these in the surface)\n- `maengelmeldungen`: columns `vorgangsnummer`, `kategorie`, `meldedatum`, `status`, `erledigt_am`\n\n## Availability — mechanical, write nothing for it\nA picker (`useRecordSearch`) never offers a record another record already takes (a booked slot) — the layer leaves it out. To SHOW booked periods, call `useOccupancy(port, '<entity>')` and hand `blocked` to AvailabilityRangePicker; the integration gives the page exactly that read (dates or the reference, never who booked). Never declare a list of bookings with names or contacts to work availability out yourself.\n\nPublish: never from here — every page starts as a draft; the owner publishes it under Verwaltung → Öffentliche Seiten after the build (the plan wishes it published)\n"
+    }
+  ],
+  "tools": [
+    {
+      "id": "meldung-eingang-verarbeiten",
+      "purpose": "Läuft bei jeder neuen Mängelmeldung. Ist das versteckte Spamschutz-Feld ausgefüllt, wird die Meldung gelöscht. Sonst vergibt das Werkzeug die Vorgangsnummer (höchste vergebene Nummer plus 1, über alle Meldungen) und setzt das Meldedatum nach der Serveruhr. Beides in einem Lauf, damit bei vielen gleichzeitigen Meldungen nur ein Lauf je Meldung anfällt. Die Nummer kann leicht verzögert erscheinen."
+    },
+    {
+      "id": "gefahrenmeldung-mailen",
+      "purpose": "Bei jeder neuen Meldung der Kategorie Gefahr für Leib und Leben schickt das Werkzeug eine Mail an das Rathaus-Konto (Inhaber des API-Schlüssels) mit Kategorie, Beschreibung und Vorgangsnummer. Es prüft im Code die Kategorie und ignoriert Spam-Meldungen mit ausgefülltem Spamschutz-Feld."
+    },
+    {
+      "id": "neue-meldungen-zusammenfassen",
+      "purpose": "Täglich eine Sammelmail an das Rathaus-Konto mit der Zahl und den Kategorien aller Meldungen im Status neu, ohne Bauhof-Team zuerst aufgeführt."
+    },
+    {
+      "id": "maengelmeldungen-einwilligung-pruefen",
+      "purpose": "Leert die E-Mail in maengelmeldungen, wenn „Ich bin einverstanden, dass die Gemeinde meine E-Mail-Adresse zur Rückmeldung zu dieser Meldung speichert (nötig, wenn eine E-Mail angegeben wird)“ nicht gesetzt ist (Datenschutz)"
+    }
+  ],
+  "covered_by_platform": [
+    {
+      "wish": "Meldungen suchen, filtern und nach Status auswerten",
+      "feature": "list_page"
+    },
+    {
+      "wish": "Meldungen zählen je Status oder Kategorie",
+      "feature": "distribution_view"
+    },
+    {
+      "wish": "Status, Bauhof-Team und interne Notiz bearbeiten",
+      "feature": "record_form"
+    },
+    {
+      "wish": "Rollen für die drei Mitarbeitenden",
+      "feature": "user_roles"
+    },
+    {
+      "wish": "Erledigte Meldungen, die älter als 30 Tage sind, sollen nicht mehr auf der Karte erscheinen",
+      "feature": "list_page"
+    }
+  ],
+  "ownership": {
+    "maengelmeldungen": {
+      "status": "intent:meldung-erledigen",
+      "bauhof_team": "intent:meldung-bearbeiten",
+      "interne_notiz": "intent:meldung-erledigen",
+      "erledigt_am": "intent:meldung-erledigen",
+      "vorgangsnummer": "tool:meldung-eingang-verarbeiten",
+      "meldedatum": "tool:meldung-eingang-verarbeiten"
+    }
+  },
+  "dashboard": {
+    "focus": [
+      "Neue Meldungen, die noch nicht geprüft sind",
+      "Meldungen der Kategorie Gefahr für Leib und Leben zuerst",
+      "Offene Meldungen je Status und Bauhof-Team",
+      "Meldungen ohne zugeordnetes Bauhof-Team",
+      "„Mängel melden“ direkt auf der Übersicht: auswählen, passende Einträge sehen, einen Eintrag öffnen — Öffentliche Seite zum Melden von Mängeln und zur Anzeige der Karte. Die Liste zeigt nur Meldungen, die entweder nicht erledigt sind oder deren Erledigungsdatum weniger als 30 Tage zurückliegt"
+    ],
+    "hints": [
+      "Meldungen nach Meldedatum sortieren, älteste offene zuerst",
+      "Interne Notiz ist nur im Rathaus sichtbar",
+      "\"Mängel melden\" is NOT a flow — build it INTO the overview: the choices as filters, the matching records of maengelmeldungen as a list, a click opens the record. Öffentliche Seite zum Melden von Mängeln und zur Anzeige der Karte. Die Liste zeigt nur Meldungen, die entweder nicht erledigt sind oder deren Erledigungsdatum weniger als 30 Tage zurückliegt. Never link to #/intents/maengel-melden-page — no such page exists."
+    ],
+    "views": [],
+    "writes": [],
+    "wishes": []
+  }
+}
